@@ -4,6 +4,7 @@ backend/config/config.php
 # Server logs (keep the folder, ignore its contents)
 backend/logs/*
 !backend/logs/.gitkeep
+backend/logs/*.log
 
 # Dependencies
 vendor/

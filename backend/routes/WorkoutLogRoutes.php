@@ -5,37 +5,51 @@ use OpenApi\Attributes as OA;
 Flight::route('GET /workout-logs', function (): void {
     $workoutLogService = new WorkoutLogService();
     Flight::json($workoutLogService->getAll(), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('GET /workout-logs/@id', function (string $id): void {
     $workoutLogService = new WorkoutLogService();
     Flight::json($workoutLogService->getById((int) $id), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('POST /workout-logs', function (): void {
     $workoutLogService = new WorkoutLogService();
     Flight::json($workoutLogService->create(getJsonBody()), 201);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('PUT /workout-logs/@id', function (string $id): void {
     $workoutLogService = new WorkoutLogService();
     Flight::json($workoutLogService->update((int) $id, getJsonBody()), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('PATCH /workout-logs/@id', function (string $id): void {
     $workoutLogService = new WorkoutLogService();
     Flight::json($workoutLogService->update((int) $id, getJsonBody()), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('DELETE /workout-logs/@id', function (string $id): void {
     $workoutLogService = new WorkoutLogService();
     $workoutLogService->delete((int) $id);
     Flight::json(['message' => 'Workout log deleted successfully.'], 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('GET /workouts/@id/logs', function (string $id): void {
     $workoutLogService = new WorkoutLogService();
     Flight::json($workoutLogService->getByWorkoutId((int) $id), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 final class WorkoutLogRouteDocumentation
@@ -44,6 +58,7 @@ final class WorkoutLogRouteDocumentation
         path: '/workout-logs',
         operationId: 'listWorkoutLogs',
         summary: 'List workout logs.',
+        security: [['bearerAuth' => []]],
         responses: [
             new OA\Response(
                 response: 200,
@@ -53,6 +68,8 @@ final class WorkoutLogRouteDocumentation
                     items: new OA\Items(ref: '#/components/schemas/WorkoutLog')
                 )
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -68,6 +85,7 @@ final class WorkoutLogRouteDocumentation
         path: '/workout-logs/{id}',
         operationId: 'getWorkoutLogById',
         summary: 'Get a workout log by ID.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -87,6 +105,8 @@ final class WorkoutLogRouteDocumentation
                 description: 'Workout log not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -102,6 +122,7 @@ final class WorkoutLogRouteDocumentation
         path: '/workout-logs',
         operationId: 'createWorkoutLog',
         summary: 'Create a workout log.',
+        security: [['bearerAuth' => []]],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(ref: '#/components/schemas/WorkoutLogInput')
@@ -117,6 +138,8 @@ final class WorkoutLogRouteDocumentation
                 description: 'Invalid workout log data.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -132,6 +155,7 @@ final class WorkoutLogRouteDocumentation
         path: '/workout-logs/{id}',
         operationId: 'replaceWorkoutLog',
         summary: 'Update a workout log.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -160,6 +184,8 @@ final class WorkoutLogRouteDocumentation
                 description: 'Workout log not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -175,6 +201,7 @@ final class WorkoutLogRouteDocumentation
         path: '/workout-logs/{id}',
         operationId: 'updateWorkoutLog',
         summary: 'Partially update a workout log.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -203,6 +230,8 @@ final class WorkoutLogRouteDocumentation
                 description: 'Workout log not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -218,6 +247,7 @@ final class WorkoutLogRouteDocumentation
         path: '/workout-logs/{id}',
         operationId: 'deleteWorkoutLog',
         summary: 'Delete a workout log.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -243,6 +273,8 @@ final class WorkoutLogRouteDocumentation
                 description: 'Workout log not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -258,6 +290,7 @@ final class WorkoutLogRouteDocumentation
         path: '/workouts/{id}/logs',
         operationId: 'listWorkoutLogsByWorkout',
         summary: 'List workout logs for a workout.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -275,6 +308,8 @@ final class WorkoutLogRouteDocumentation
                     items: new OA\Items(ref: '#/components/schemas/WorkoutLog')
                 )
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',

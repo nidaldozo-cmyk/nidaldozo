@@ -5,37 +5,51 @@ use OpenApi\Attributes as OA;
 Flight::route('GET /workouts', function (): void {
     $workoutService = new WorkoutService();
     Flight::json($workoutService->getAll(), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('GET /workouts/@id', function (string $id): void {
     $workoutService = new WorkoutService();
     Flight::json($workoutService->getById((int) $id), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('POST /workouts', function (): void {
     $workoutService = new WorkoutService();
     Flight::json($workoutService->create(getJsonBody()), 201);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('PUT /workouts/@id', function (string $id): void {
     $workoutService = new WorkoutService();
     Flight::json($workoutService->update((int) $id, getJsonBody()), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('PATCH /workouts/@id', function (string $id): void {
     $workoutService = new WorkoutService();
     Flight::json($workoutService->update((int) $id, getJsonBody()), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('DELETE /workouts/@id', function (string $id): void {
     $workoutService = new WorkoutService();
     $workoutService->delete((int) $id);
     Flight::json(['message' => 'Workout deleted successfully.'], 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('GET /users/@id/workouts', function (string $id): void {
     $workoutService = new WorkoutService();
     Flight::json($workoutService->getByUserId((int) $id), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 final class WorkoutRouteDocumentation
@@ -44,6 +58,7 @@ final class WorkoutRouteDocumentation
         path: '/workouts',
         operationId: 'listWorkouts',
         summary: 'List workouts.',
+        security: [['bearerAuth' => []]],
         responses: [
             new OA\Response(
                 response: 200,
@@ -53,6 +68,8 @@ final class WorkoutRouteDocumentation
                     items: new OA\Items(ref: '#/components/schemas/Workout')
                 )
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -68,6 +85,7 @@ final class WorkoutRouteDocumentation
         path: '/workouts/{id}',
         operationId: 'getWorkoutById',
         summary: 'Get a workout by ID.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -87,6 +105,8 @@ final class WorkoutRouteDocumentation
                 description: 'Workout not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -102,6 +122,7 @@ final class WorkoutRouteDocumentation
         path: '/workouts',
         operationId: 'createWorkout',
         summary: 'Create a workout.',
+        security: [['bearerAuth' => []]],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(ref: '#/components/schemas/WorkoutInput')
@@ -117,6 +138,8 @@ final class WorkoutRouteDocumentation
                 description: 'Invalid workout data.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -132,6 +155,7 @@ final class WorkoutRouteDocumentation
         path: '/workouts/{id}',
         operationId: 'replaceWorkout',
         summary: 'Update a workout.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -160,6 +184,8 @@ final class WorkoutRouteDocumentation
                 description: 'Workout not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -175,6 +201,7 @@ final class WorkoutRouteDocumentation
         path: '/workouts/{id}',
         operationId: 'updateWorkout',
         summary: 'Partially update a workout.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -203,6 +230,8 @@ final class WorkoutRouteDocumentation
                 description: 'Workout not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -218,6 +247,7 @@ final class WorkoutRouteDocumentation
         path: '/workouts/{id}',
         operationId: 'deleteWorkout',
         summary: 'Delete a workout.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -243,6 +273,8 @@ final class WorkoutRouteDocumentation
                 description: 'Workout not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -258,6 +290,7 @@ final class WorkoutRouteDocumentation
         path: '/users/{id}/workouts',
         operationId: 'listWorkoutsByUser',
         summary: 'List workouts for a user.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -275,6 +308,8 @@ final class WorkoutRouteDocumentation
                     items: new OA\Items(ref: '#/components/schemas/Workout')
                 )
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',

@@ -19,6 +19,8 @@ Flight::route('GET /external/exercises', function (): void {
     $results = $externalExerciseService->searchExercises($search);
 
     Flight::json($results, 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 final class ExternalExerciseRouteDocumentation
@@ -28,6 +30,7 @@ final class ExternalExerciseRouteDocumentation
         operationId: 'searchExternalExercises',
         tags: ['External Exercises'],
         summary: 'Search exercises from the external exercise API.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'search',
@@ -59,6 +62,8 @@ final class ExternalExerciseRouteDocumentation
                 description: 'Missing or invalid search parameter.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 502,
                 description: 'Upstream API unreachable, returned a non-200 status, or returned an unexpected payload.',

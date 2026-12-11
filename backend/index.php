@@ -4,6 +4,7 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
     http_response_code(200);
@@ -17,6 +18,11 @@ require_once __DIR__ . '/services/ExerciseService.php';
 require_once __DIR__ . '/services/ExternalExerciseService.php';
 require_once __DIR__ . '/services/WorkoutLogService.php';
 require_once __DIR__ . '/services/GoalService.php';
+require_once __DIR__ . '/services/AuthService.php';
+require_once __DIR__ . '/services/Logger.php';
+require_once __DIR__ . '/middleware/AuthMiddleware.php';
+require_once __DIR__ . '/middleware/RoleMiddleware.php';
+require_once __DIR__ . '/routes/AuthRoutes.php';
 
 foreach (['UserRoutes.php', 'WorkoutRoutes.php', 'ExerciseRoutes.php', 'ExternalExerciseRoutes.php', 'WorkoutLogRoutes.php', 'GoalRoutes.php'] as $routeFile) {
     $routePath = __DIR__ . '/routes/' . $routeFile;
@@ -37,13 +43,55 @@ function getJsonBody(): array
     return $data;
 }
 
+Flight::before('start', function (): void {
+    Flight::set('request.start_time', microtime(true));
+});
+
+Flight::after('start', function (): void {
+    $startTime = Flight::get('request.start_time');
+    $durationMs = is_float($startTime)
+        ? (int) round((microtime(true) - $startTime) * 1000)
+        : 0;
+
+    $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+    $context = [
+        'method' => $_SERVER['REQUEST_METHOD'] ?? '',
+        'path' => $path,
+        'status' => Flight::response()->status(),
+        'duration_ms' => $durationMs,
+        'ip' => $_SERVER['REMOTE_ADDR'] ?? '',
+    ];
+
+    $user = Flight::get('user');
+    if (is_array($user) && isset($user['sub'])) {
+        $context['user_id'] = (int) $user['sub'];
+    }
+
+    Logger::info('HTTP request', $context);
+});
+
 Flight::map('error', function (Throwable $exception): void {
     $status = $exception->getCode();
     if (!is_int($status) || $status < 400 || $status > 599) {
         $status = 500;
     }
 
-    $message = $status >= 500 ? 'Internal server error' : $exception->getMessage();
+    Logger::error($exception->getMessage(), [
+        'status' => $status,
+        'file' => $exception->getFile(),
+        'line' => $exception->getLine(),
+        'method' => $_SERVER['REQUEST_METHOD'] ?? '',
+        'path' => parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/',
+    ]);
+
+    if ($status === 500 || ($status >= 500 && !in_array($status, [502, 504], true))) {
+        $message = 'Internal server error';
+    } elseif (in_array($status, [502, 504], true)) {
+        $message = $exception->getMessage();
+    } else {
+        $message = $exception->getMessage();
+    }
+
     Flight::json(['error' => $message], $status);
     Flight::response()->send();
 });

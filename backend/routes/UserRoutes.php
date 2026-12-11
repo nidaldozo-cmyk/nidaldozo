@@ -5,32 +5,56 @@ use OpenApi\Attributes as OA;
 Flight::route('GET /users', function (): void {
     $userService = new UserService();
     Flight::json($userService->getAll(), 200);
+})->addMiddleware(function (): void {
+    RoleMiddleware::requireRole(['admin']);
 });
 
 Flight::route('GET /users/@id', function (string $id): void {
+    $user = Flight::get('user');
+    if (($user['role'] ?? null) !== 'admin' && (int) ($user['sub'] ?? 0) !== (int) $id) {
+        throw new Exception('Forbidden.', 403);
+    }
     $userService = new UserService();
     Flight::json($userService->getById((int) $id), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('POST /users', function (): void {
     $userService = new UserService();
     Flight::json($userService->create(getJsonBody()), 201);
+})->addMiddleware(function (): void {
+    RoleMiddleware::requireRole(['admin']);
 });
 
 Flight::route('PUT /users/@id', function (string $id): void {
+    $user = Flight::get('user');
+    if (($user['role'] ?? null) !== 'admin' && (int) ($user['sub'] ?? 0) !== (int) $id) {
+        throw new Exception('Forbidden.', 403);
+    }
     $userService = new UserService();
     Flight::json($userService->update((int) $id, getJsonBody()), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('PATCH /users/@id', function (string $id): void {
+    $user = Flight::get('user');
+    if (($user['role'] ?? null) !== 'admin' && (int) ($user['sub'] ?? 0) !== (int) $id) {
+        throw new Exception('Forbidden.', 403);
+    }
     $userService = new UserService();
     Flight::json($userService->update((int) $id, getJsonBody()), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('DELETE /users/@id', function (string $id): void {
     $userService = new UserService();
     $userService->delete((int) $id);
     Flight::json(['message' => 'User deleted successfully.'], 200);
+})->addMiddleware(function (): void {
+    RoleMiddleware::requireRole(['admin']);
 });
 
 final class UserRouteDocumentation
@@ -39,6 +63,7 @@ final class UserRouteDocumentation
         path: '/users',
         operationId: 'listUsers',
         summary: 'List users.',
+        security: [['bearerAuth' => []]],
         responses: [
             new OA\Response(
                 response: 200,
@@ -48,6 +73,8 @@ final class UserRouteDocumentation
                     items: new OA\Items(ref: '#/components/schemas/User')
                 )
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -63,6 +90,7 @@ final class UserRouteDocumentation
         path: '/users/{id}',
         operationId: 'getUserById',
         summary: 'Get a user by ID.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -82,6 +110,8 @@ final class UserRouteDocumentation
                 description: 'User not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -97,6 +127,7 @@ final class UserRouteDocumentation
         path: '/users',
         operationId: 'createUser',
         summary: 'Create a user.',
+        security: [['bearerAuth' => []]],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(ref: '#/components/schemas/UserInput')
@@ -112,6 +143,8 @@ final class UserRouteDocumentation
                 description: 'Invalid user data.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -127,6 +160,7 @@ final class UserRouteDocumentation
         path: '/users/{id}',
         operationId: 'replaceUser',
         summary: 'Update a user.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -155,6 +189,8 @@ final class UserRouteDocumentation
                 description: 'User not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -170,6 +206,7 @@ final class UserRouteDocumentation
         path: '/users/{id}',
         operationId: 'updateUser',
         summary: 'Partially update a user.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -198,6 +235,8 @@ final class UserRouteDocumentation
                 description: 'User not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -213,6 +252,7 @@ final class UserRouteDocumentation
         path: '/users/{id}',
         operationId: 'deleteUser',
         summary: 'Delete a user.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -238,6 +278,8 @@ final class UserRouteDocumentation
                 description: 'User not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',

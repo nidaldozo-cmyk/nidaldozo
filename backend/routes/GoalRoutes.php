@@ -5,37 +5,51 @@ use OpenApi\Attributes as OA;
 Flight::route('GET /goals', function (): void {
     $goalService = new GoalService();
     Flight::json($goalService->getAll(), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('GET /goals/@id', function (string $id): void {
     $goalService = new GoalService();
     Flight::json($goalService->getById((int) $id), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('POST /goals', function (): void {
     $goalService = new GoalService();
     Flight::json($goalService->create(getJsonBody()), 201);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('PUT /goals/@id', function (string $id): void {
     $goalService = new GoalService();
     Flight::json($goalService->update((int) $id, getJsonBody()), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('PATCH /goals/@id', function (string $id): void {
     $goalService = new GoalService();
     Flight::json($goalService->update((int) $id, getJsonBody()), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('DELETE /goals/@id', function (string $id): void {
     $goalService = new GoalService();
     $goalService->delete((int) $id);
     Flight::json(['message' => 'Goal deleted successfully.'], 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('GET /users/@id/goals', function (string $id): void {
     $goalService = new GoalService();
     Flight::json($goalService->getByUserId((int) $id), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 final class GoalRouteDocumentation
@@ -44,6 +58,7 @@ final class GoalRouteDocumentation
         path: '/goals',
         operationId: 'listGoals',
         summary: 'List goals.',
+        security: [['bearerAuth' => []]],
         responses: [
             new OA\Response(
                 response: 200,
@@ -53,6 +68,8 @@ final class GoalRouteDocumentation
                     items: new OA\Items(ref: '#/components/schemas/Goal')
                 )
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -68,6 +85,7 @@ final class GoalRouteDocumentation
         path: '/goals/{id}',
         operationId: 'getGoalById',
         summary: 'Get a goal by ID.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -87,6 +105,8 @@ final class GoalRouteDocumentation
                 description: 'Goal not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -102,6 +122,7 @@ final class GoalRouteDocumentation
         path: '/goals',
         operationId: 'createGoal',
         summary: 'Create a goal.',
+        security: [['bearerAuth' => []]],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(ref: '#/components/schemas/GoalInput')
@@ -117,6 +138,8 @@ final class GoalRouteDocumentation
                 description: 'Invalid goal data.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -132,6 +155,7 @@ final class GoalRouteDocumentation
         path: '/goals/{id}',
         operationId: 'replaceGoal',
         summary: 'Update a goal.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -160,6 +184,8 @@ final class GoalRouteDocumentation
                 description: 'Goal not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -175,6 +201,7 @@ final class GoalRouteDocumentation
         path: '/goals/{id}',
         operationId: 'updateGoal',
         summary: 'Partially update a goal.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -203,6 +230,8 @@ final class GoalRouteDocumentation
                 description: 'Goal not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -218,6 +247,7 @@ final class GoalRouteDocumentation
         path: '/goals/{id}',
         operationId: 'deleteGoal',
         summary: 'Delete a goal.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -243,6 +273,8 @@ final class GoalRouteDocumentation
                 description: 'Goal not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -258,6 +290,7 @@ final class GoalRouteDocumentation
         path: '/users/{id}/goals',
         operationId: 'listGoalsByUser',
         summary: 'List goals for a user.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -275,6 +308,8 @@ final class GoalRouteDocumentation
                     items: new OA\Items(ref: '#/components/schemas/Goal')
                 )
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
