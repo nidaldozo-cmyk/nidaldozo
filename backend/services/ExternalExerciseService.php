@@ -11,13 +11,44 @@ class ExternalExerciseService
 
     public function searchExercises(string $term): array
     {
+        $data = $this->requestExerciseData([
+            'name__search' => $term,
+            'language__code' => 'en',
+            'format' => 'json',
+        ]);
+
+        return $this->formatExercises($data['results']);
+    }
+
+    public function getRandomExercises(): array
+    {
+        $query = [
+            'language__code' => 'en',
+            'format' => 'json',
+            'limit' => 1,
+        ];
+        $metadata = $this->requestExerciseData($query);
+        if (!isset($metadata['count']) || !is_int($metadata['count']) || $metadata['count'] < 0) {
+            throw new Exception('External exercise API returned an invalid response.', 502);
+        }
+
+        if ($metadata['count'] === 0) {
+            return [];
+        }
+
+        $limit = min(6, $metadata['count']);
+        $query['limit'] = $limit;
+        $query['offset'] = random_int(0, max(0, $metadata['count'] - $limit));
+        $data = $this->requestExerciseData($query);
+
+        return $this->formatExercises($data['results']);
+    }
+
+    private function requestExerciseData(array $query): array
+    {
         $url = rtrim($this->config['base_url'], '/')
             . '/exerciseinfo/?'
-            . http_build_query([
-                'name__search' => $term,
-                'language__code' => 'en',
-                'format' => 'json',
-            ]);
+            . http_build_query($query);
 
         $headers = [];
         if ($this->config['api_key'] !== '') {
@@ -54,8 +85,13 @@ class ExternalExerciseService
             throw new Exception('External exercise API returned an invalid response.', 502);
         }
 
+        return $data;
+    }
+
+    private function formatExercises(array $results): array
+    {
         $exercises = [];
-        foreach ($data['results'] as $item) {
+        foreach ($results as $item) {
             $name = null;
             foreach ($item['translations'] ?? [] as $translation) {
                 if (($translation['language'] ?? null) === 2) {
@@ -82,5 +118,4 @@ class ExternalExerciseService
 
         return $exercises;
     }
-
 }

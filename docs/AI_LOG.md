@@ -329,6 +329,12 @@ Save this as `backend/database/fitpulse.sql`. I made these design choices, so ch
   - `php vendor/bin/openapi` failed from `backend/` because Composer's `vendor/` is at the project root; the Windows binary is `..\vendor\bin\openapi.bat`.
 - **Kept/changed/rejected:** Kept the three issue and resolution notes supplied for Tasks 3 & 4.
 
+- Log 23: **Tool/model:** Gemini for prompts; Copilot for code generation (model unspecified).
+- **Task:** Wire the frontend to the backend API and fix registration and tokenless-startup behavior.
+- **Main prompt:** “Inspect all files in `frontend/` and wire the entire UI to the backend API (`/nidaldozo/backend`) via AJAX with zero static/hardcoded data remaining: add Login and Register forms and logout; centralize API requests and auth/error handling; render role-based controls and personalized dashboard data; and implement live CRUD/search for Users, Workouts, Exercises, Workout Logs, and Goals. Do not modify any backend files.”
+- **Generated:** Added centralized API requests, login/register flows, role-aware UI, and user-specific data loading. Fixed registration to send the expected POST payload and surface backend errors, and validated the token with `/auth/me` before protected data loads. Browser checks confirmed the registration → login → validation → dashboard flow and no protected requests on tokenless startup.
+- **Kept/changed/rejected:** Kept JWT authentication, role-based access control, JSON-line request/error logging, and the centralized `apiFetch()` integration. Changed the broken Swagger security attributes, autoload path, FlightPHP middleware attachment, and tokenless startup behavior. Rejected unscoped backend rewrites, hardcoded demo data/user IDs, and unverified browser-test assumptions.
+
 ### Where the AI was wrong
 - Log 16:
   - **What was wrong:** The AI initially did not implement the requested service method.
@@ -346,3 +352,7 @@ Save this as `backend/database/fitpulse.sql`. I made these design choices, so ch
   - **How it was noticed:** The generator skipped OpenApiSpec and emitted an incomplete document.
   - **How it was fixed:** Added both directories to Composer's classmap, regenerated the autoloader, and reran the standard generator command successfully.
 - Log 22: No.
+- Log 23:
+  - **What was wrong:** `AuthService.php` used a broken relative `vendor/autoload.php` path, and FlightPHP routes attached middleware using the invalid string `'requireAuth'` instead of a callable.
+  - **How it was noticed:** Protected endpoint tests returned 500; `backend/logs/error.log` showed the missing-file and middleware class-resolution errors.
+  - **How it was fixed:** Changed the path to `../../vendor/autoload.php`, called `AuthMiddleware::requireAuth()` and `RoleMiddleware::requireRole(...)` in route callbacks, and verified 401/403 responses with PowerShell/cURL.

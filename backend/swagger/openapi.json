@@ -778,6 +778,95 @@
                 ]
             }
         },
+        "/external/exercises/random": {
+            "get": {
+                "tags": [
+                    "External Exercises"
+                ],
+                "summary": "Get six random exercises from the external exercise API.",
+                "operationId": "getRandomExternalExercises",
+                "responses": {
+                    "200": {
+                        "description": "Random external exercises retrieved.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "external_api_id": {
+                                                "type": "integer"
+                                            },
+                                            "name": {
+                                                "type": "string"
+                                            },
+                                            "muscle_group": {
+                                                "type": "string",
+                                                "nullable": true
+                                            },
+                                            "equipment": {
+                                                "type": "string",
+                                                "nullable": true
+                                            },
+                                            "image": {
+                                                "type": "string",
+                                                "nullable": true
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "502": {
+                        "description": "Upstream API unreachable, returned a non-200 status, or returned an unexpected payload.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    },
+                    "504": {
+                        "description": "Upstream API request timed out.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Error"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/goals": {
             "get": {
                 "summary": "List goals.",
