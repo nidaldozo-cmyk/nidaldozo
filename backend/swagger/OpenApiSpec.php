@@ -2,6 +2,12 @@
 
 use OpenApi\Attributes as OA;
 
+#[OA\SecurityScheme(
+    securityScheme: 'bearerAuth',
+    type: 'http',
+    scheme: 'bearer',
+    bearerFormat: 'JWT'
+)]
 #[OA\OpenApi(
     info: new OA\Info(
         title: 'FitPulse API',

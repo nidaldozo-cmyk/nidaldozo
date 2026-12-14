@@ -1,36 +1,11 @@
 <section class="container py-4 fitpulse-page-appear fitpulse-exercises-page" aria-labelledby="exercises-title">
-  <header class="mb-4">
-    <span class="fitpulse-dashboard-eyebrow">FIND YOUR NEXT MOVE</span>
-    <h1 class="mb-0 fitpulse-section-title" id="exercises-title">Exercises</h1>
-  </header>
-
+  <header class="mb-4"><span class="fitpulse-dashboard-eyebrow">FIND YOUR NEXT MOVE</span><h1 class="mb-0 fitpulse-section-title" id="exercises-title">Exercises</h1></header>
+  <div class="alert d-none" id="exercises-alert" role="alert"></div>
   <form class="card fitpulse-dashboard-panel mb-4" id="external-exercise-search-form" role="search">
-    <div class="card-body">
-      <div class="row g-3 align-items-end">
-        <div class="col-12 col-md-10">
-          <label for="exercise-search" class="form-label">Search exercises</label>
-          <input
-            type="search"
-            class="form-control"
-            id="exercise-search"
-            name="search"
-            placeholder="Search by exercise name"
-          >
-        </div>
-        <div class="col-12 col-md-2">
-          <button type="submit" class="btn btn-primary w-100">Search</button>
-        </div>
-      </div>
-    </div>
+    <div class="card-body"><h2 class="h4">Search for exercises</h2><div class="row g-3 align-items-end">
+      <div class="col-12 col-md-10"><label for="exercise-search" class="form-label">Search term</label><input type="search" class="form-control" id="exercise-search" name="search" minlength="2" placeholder="Search by exercise name" required></div>
+      <div class="col-12 col-md-2"><button type="submit" class="btn btn-primary w-100">Search</button></div>
+    </div></div>
   </form>
-
-  <section aria-labelledby="exercise-results-title">
-    <div class="fitpulse-dashboard-panel-heading">
-      <span class="fitpulse-dashboard-eyebrow">BROWSE THE LIBRARY</span>
-      <h2 class="h4 mb-0" id="exercise-results-title">Exercise library</h2>
-    </div>
-    <div class="row g-3" id="external-exercise-results" aria-live="polite" aria-busy="false">
-      <p class="col-12 mb-0 text-body-secondary">Search above to browse exercises.</p>
-    </div>
-  </section>
+  <section aria-labelledby="external-exercise-results-title"><h2 class="h4 mb-3" id="external-exercise-results-title">External results</h2><div class="row g-3" id="external-exercise-results" aria-live="polite" aria-busy="true"><p class="col-12" role="status">Loading six random exercises...</p></div></section>
 </section>

@@ -91,8 +91,8 @@ class UserService extends BaseService
         if (!$isUpdate || array_key_exists('password', $data)) {
             $password = $data['password'] ?? null;
             $passwordLength = is_string($password) ? preg_match_all('/./us', $password) : false;
-            if ($passwordLength === false || $passwordLength < 8) {
-                throw new Exception('Password must be at least 8 characters.', 400);
+            if ($passwordLength === false || $passwordLength < 6) {
+                throw new Exception('Password must be at least 6 characters.', 400);
             }
         }
 

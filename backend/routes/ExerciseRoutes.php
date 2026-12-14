@@ -10,32 +10,44 @@ Flight::route('GET /exercises', function (): void {
     }
 
     Flight::json($exerciseService->getAll(), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('GET /exercises/@id', function (string $id): void {
     $exerciseService = new ExerciseService();
     Flight::json($exerciseService->getById((int) $id), 200);
+})->addMiddleware(function (): void {
+    AuthMiddleware::requireAuth();
 });
 
 Flight::route('POST /exercises', function (): void {
     $exerciseService = new ExerciseService();
     Flight::json($exerciseService->create(getJsonBody()), 201);
+})->addMiddleware(function (): void {
+    RoleMiddleware::requireRole(['admin']);
 });
 
 Flight::route('PUT /exercises/@id', function (string $id): void {
     $exerciseService = new ExerciseService();
     Flight::json($exerciseService->update((int) $id, getJsonBody()), 200);
+})->addMiddleware(function (): void {
+    RoleMiddleware::requireRole(['admin']);
 });
 
 Flight::route('PATCH /exercises/@id', function (string $id): void {
     $exerciseService = new ExerciseService();
     Flight::json($exerciseService->update((int) $id, getJsonBody()), 200);
+})->addMiddleware(function (): void {
+    RoleMiddleware::requireRole(['admin']);
 });
 
 Flight::route('DELETE /exercises/@id', function (string $id): void {
     $exerciseService = new ExerciseService();
     $exerciseService->delete((int) $id);
     Flight::json(['message' => 'Exercise deleted successfully.'], 200);
+})->addMiddleware(function (): void {
+    RoleMiddleware::requireRole(['admin']);
 });
 
 final class ExerciseRouteDocumentation
@@ -44,6 +56,7 @@ final class ExerciseRouteDocumentation
         path: '/exercises',
         operationId: 'listExercises',
         summary: 'List exercises, optionally filtered by muscle group.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'muscle_group',
@@ -66,6 +79,8 @@ final class ExerciseRouteDocumentation
                 description: 'The muscle_group parameter must not be empty.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -81,6 +96,7 @@ final class ExerciseRouteDocumentation
         path: '/exercises/{id}',
         operationId: 'getExerciseById',
         summary: 'Get an exercise by ID.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -100,6 +116,8 @@ final class ExerciseRouteDocumentation
                 description: 'Exercise not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -115,6 +133,7 @@ final class ExerciseRouteDocumentation
         path: '/exercises',
         operationId: 'createExercise',
         summary: 'Create an exercise.',
+        security: [['bearerAuth' => []]],
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(ref: '#/components/schemas/ExerciseInput')
@@ -130,6 +149,8 @@ final class ExerciseRouteDocumentation
                 description: 'Invalid exercise data.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -145,6 +166,7 @@ final class ExerciseRouteDocumentation
         path: '/exercises/{id}',
         operationId: 'replaceExercise',
         summary: 'Update an exercise.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -173,6 +195,8 @@ final class ExerciseRouteDocumentation
                 description: 'Exercise not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -188,6 +212,7 @@ final class ExerciseRouteDocumentation
         path: '/exercises/{id}',
         operationId: 'updateExercise',
         summary: 'Partially update an exercise.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -216,6 +241,8 @@ final class ExerciseRouteDocumentation
                 description: 'Exercise not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',
@@ -231,6 +258,7 @@ final class ExerciseRouteDocumentation
         path: '/exercises/{id}',
         operationId: 'deleteExercise',
         summary: 'Delete an exercise.',
+        security: [['bearerAuth' => []]],
         parameters: [
             new OA\Parameter(
                 name: 'id',
@@ -261,6 +289,8 @@ final class ExerciseRouteDocumentation
                 description: 'Exercise not found.',
                 content: new OA\JsonContent(ref: '#/components/schemas/Error')
             ),
+            new OA\Response(response: 401, description: 'Unauthorized.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
+            new OA\Response(response: 403, description: 'Forbidden.', content: new OA\JsonContent(ref: '#/components/schemas/Error')),
             new OA\Response(
                 response: 500,
                 description: 'Internal server error.',

@@ -13,4 +13,9 @@ return [
         'connect_timeout' => 3,
         'timeout'         => 8,
     ],
+    'jwt' => [
+        'secret' => 'CHANGE_ME_TO_A_RANDOM_64_CHAR_SECRET',
+        'issuer' => 'fitpulse-api',
+        'ttl' => 3600,
+    ],
 ];
