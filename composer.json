@@ -1,5 +1,7 @@
 {
     "require": {
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
         "flightphp/core": "^3.19",
         "zircote/swagger-php": "^7.8",
         "firebase/php-jwt": "^7.3"
