@@ -63,17 +63,17 @@ and the API's GET, POST, PUT, PATCH, DELETE, and OPTIONS methods.
 
 ## Live demo
 
-**URL:** _To be added after deployment._
+**Frontend:** https://nidaldozo-production.up.railway.app/frontend/  
+**Backend API:** https://nidaldozo-production.up.railway.app/backend/index.php
 
 ## Test accounts
 
-The seed SQL provides these account emails and roles. It stores password hashes,
-not plaintext passwords; set or verify each password locally before using them.
+| Role | Email | Password |
+| user | `amar@fitpulse.com` | `<12345678>` |
+| admin | `nidalnidal@gmail.com` | `<12345678>` |
 
-| Role | Seeded email | Password |
-| --- | --- | --- |
-| Regular user | `amar@fitpulse.com` | `Set/verify locally` |
-| Administrator | `admin@fitpulse.com` | `Set/verify locally` |
+| Regular user (seeded) | `amar@fitpulse.com` | `<set/verify in DB>` |
+| Administrator (seeded) | `admin@fitpulse.com` | `<set/verify in DB>` |
 
 ## Milestone 5 architecture and validation
 
@@ -88,3 +88,5 @@ requests.
 The schema and seed data are in
 [`backend/database/fitpulse.sql`](backend/database/fitpulse.sql); see the
 [ERD](docs/ERD.png) for entity relationships.
+
+(https://nidaldozo-production.up.railway.app/frontend/)
