@@ -29,6 +29,11 @@ class GoalService extends BaseService
 
     protected function validate(array $data, bool $isUpdate): void
     {
+        $allowedFields = ['user_id', 'exercise_id', 'goal_type', 'target_value', 'current_value', 'deadline'];
+        if ($isUpdate && array_intersect(array_keys($data), $allowedFields) === []) {
+            throw new Exception('At least one valid goal field must be provided.', 400);
+        }
+
         if (!$isUpdate || array_key_exists('user_id', $data)) {
             $userId = $this->positiveInteger($data['user_id'] ?? null);
             if ($userId === null || $this->userDao->getById($userId) === null) {
@@ -40,16 +45,15 @@ class GoalService extends BaseService
             if (!isset($data['goal_type']) || !is_string($data['goal_type']) || trim($data['goal_type']) === '') {
                 throw new Exception('Goal type is required.', 400);
             }
+            $goalTypeLength = $this->stringLength($data['goal_type']);
+            if ($goalTypeLength === null || $goalTypeLength > 100) {
+                throw new Exception('Goal type must be at most 100 characters.', 400);
+            }
         }
 
         if (!$isUpdate || array_key_exists('target_value', $data)) {
-            if (
-                !array_key_exists('target_value', $data)
-                || !is_numeric($data['target_value'])
-                || !is_finite((float) $data['target_value'])
-                || (float) $data['target_value'] <= 0
-            ) {
-                throw new Exception('Target value must be greater than 0.', 400);
+            if (!$this->isValidDecimal($data['target_value'] ?? null, 0.01)) {
+                throw new Exception('Target value must be between 0.01 and 99,999,999.99 with at most 2 decimal places.', 400);
             }
         }
 
@@ -61,12 +65,8 @@ class GoalService extends BaseService
         }
 
         if (array_key_exists('current_value', $data)) {
-            if (
-                !is_numeric($data['current_value'])
-                || !is_finite((float) $data['current_value'])
-                || (float) $data['current_value'] < 0
-            ) {
-                throw new Exception('Current value must not be negative.', 400);
+            if (!$this->isValidDecimal($data['current_value'], 0)) {
+                throw new Exception('Current value must be between 0 and 99,999,999.99 with at most 2 decimal places.', 400);
             }
         }
 
@@ -105,5 +105,21 @@ class GoalService extends BaseService
         $integer = filter_var($value, FILTER_VALIDATE_INT);
 
         return $integer !== false && $integer > 0 ? $integer : null;
+    }
+
+    private function isValidDecimal($value, float $minimum): bool
+    {
+        if (
+            (!is_int($value) && !is_float($value) && !is_string($value))
+            || !is_numeric($value)
+            || !is_finite((float) $value)
+        ) {
+            return false;
+        }
+
+        $number = (float) $value;
+        return $number >= $minimum
+            && $number <= 99999999.99
+            && abs($number - round($number, 2)) < 0.00000001;
     }
 }

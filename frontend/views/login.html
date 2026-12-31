@@ -2,10 +2,10 @@
   <section class="card fitpulse-auth-card" aria-labelledby="login-title">
     <h1 class="fitpulse-auth-title" id="login-title">Log in</h1>
     <div class="alert d-none" id="login-alert" role="alert"></div>
-    <form id="login-form">
+    <form id="login-form" novalidate>
       <div class="fitpulse-auth-field">
         <label for="login-email">Email</label>
-        <input type="email" class="form-control" id="login-email" name="email" autocomplete="email" required>
+        <input type="email" class="form-control" id="login-email" name="email" maxlength="254" autocomplete="email" required>
       </div>
       <div class="fitpulse-auth-field">
         <label for="login-password">Password</label>

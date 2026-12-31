@@ -4,11 +4,11 @@
   <section class="card fitpulse-dashboard-panel mb-4">
     <div class="card-body">
       <h2 class="h4 mb-3" id="goal-form-title">Create goal</h2>
-      <form id="goal-form" class="row g-3 align-items-end">
+      <form id="goal-form" class="row g-3 align-items-end" novalidate>
         <input type="hidden" name="id">
-        <div class="col-12 col-md-3"><label for="goal-type" class="form-label">Goal type</label><input class="form-control" id="goal-type" name="goal_type" maxlength="100" required></div>
-        <div class="col-12 col-md-2"><label for="goal-target" class="form-label">Target (Kg)</label><input type="number" class="form-control" id="goal-target" name="target_value" min="0.01" step="any" required></div>
-        <div class="col-12 col-md-2"><label for="goal-current" class="form-label">Current (Kg)</label><input type="number" class="form-control" id="goal-current" name="current_value" min="0" step="any" value="0"></div>
+        <div class="col-12 col-md-3"><label for="goal-type" class="form-label">Goal type</label><input type="text" class="form-control" id="goal-type" name="goal_type" maxlength="100" required></div>
+        <div class="col-12 col-md-2"><label for="goal-target" class="form-label">Target (Kg)</label><input type="number" class="form-control" id="goal-target" name="target_value" min="0.01" max="99999999.99" step="0.01" required></div>
+        <div class="col-12 col-md-2"><label for="goal-current" class="form-label">Current (Kg)</label><input type="number" class="form-control" id="goal-current" name="current_value" min="0" max="99999999.99" step="0.01" value="0" required></div>
         <div class="col-12 col-md-2"><label for="goal-exercise" class="form-label">Exercise (optional)</label><select class="form-select" id="goal-exercise" name="exercise_id"></select></div>
         <div class="col-12 col-md-2"><label for="goal-deadline" class="form-label">Deadline</label><input type="date" class="form-control" id="goal-deadline" name="deadline"></div>
         <div class="col-12 col-md-1 d-flex gap-2"><button type="submit" class="btn btn-primary" id="goal-submit">Save</button><button type="button" class="btn btn-outline-secondary d-none" id="goal-cancel">Cancel</button></div>

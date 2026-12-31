@@ -68,12 +68,17 @@ class UserService extends BaseService
             if (!isset($data['name']) || !is_string($data['name']) || trim($data['name']) === '') {
                 throw new Exception('Name is required.', 400);
             }
+            $nameLength = $this->stringLength($data['name']);
+            if ($nameLength === null || $nameLength > 100) {
+                throw new Exception('Name must be at most 100 characters.', 400);
+            }
         }
 
         if (!$isUpdate || array_key_exists('email', $data)) {
             if (
                 !isset($data['email'])
                 || !is_string($data['email'])
+                || ($this->stringLength($data['email']) ?? 255) > 254
                 || filter_var($data['email'], FILTER_VALIDATE_EMAIL) === false
             ) {
                 throw new Exception('A valid email address is required.', 400);
@@ -90,8 +95,8 @@ class UserService extends BaseService
 
         if (!$isUpdate || array_key_exists('password', $data)) {
             $password = $data['password'] ?? null;
-            $passwordLength = is_string($password) ? preg_match_all('/./us', $password) : false;
-            if ($passwordLength === false || $passwordLength < 6) {
+            $passwordLength = is_string($password) ? $this->stringLength($password) : null;
+            if ($passwordLength === null || $passwordLength < 6) {
                 throw new Exception('Password must be at least 6 characters.', 400);
             }
         }
@@ -108,6 +113,16 @@ class UserService extends BaseService
     {
         unset($data['password_hash']);
         $data = array_intersect_key($data, array_flip(['name', 'email', 'password', 'role']));
+
+        foreach (['name' => 100, 'email' => 254] as $field => $maxLength) {
+            if (array_key_exists($field, $data) && is_string($data[$field])) {
+                $length = $this->stringLength($data[$field]);
+                if ($length === null || $length > $maxLength) {
+                    $label = ucfirst($field);
+                    throw new Exception("{$label} must be at most {$maxLength} characters.", 400);
+                }
+            }
+        }
 
         foreach (['name', 'email'] as $field) {
             if (isset($data[$field]) && is_string($data[$field])) {

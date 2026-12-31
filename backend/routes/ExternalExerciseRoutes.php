@@ -12,15 +12,7 @@ Flight::route('GET /external/exercises/random', function (): void {
 
 Flight::route('GET /external/exercises', function (): void {
     $search = Flight::request()->query['search'] ?? null;
-    if (!is_string($search)) {
-        throw new Exception("Query parameter 'search' is required (minimum 2 characters).", 400);
-    }
-
-    $search = trim($search);
-    $searchLength = preg_match_all('/./us', $search);
-    if ($search === '' || $searchLength === false || $searchLength < 2) {
-        throw new Exception("Query parameter 'search' is required (minimum 2 characters).", 400);
-    }
+    $search = is_string($search) ? $search : null;
 
     $config = require __DIR__ . '/../config/config.php';
     $externalExerciseService = new ExternalExerciseService($config['external_api']);

@@ -1,42 +1,90 @@
 # FitPulse
 
-FitPulse is a workout-tracking web application for recording workouts, browsing
-exercises, and setting fitness goals.
+FitPulse is a single-page fitness tracker for managing workouts, recording
+workout logs, browsing exercises, and setting personal goals. It supports
+regular user and administrator roles.
 
-## Features
-
-- Workout, exercise, and goal views
-- Exercise database and workout log tracking
-- User and administrator roles
-
-## Technology
+## Technology stack
 
 - Frontend: HTML, CSS, JavaScript, jQuery, and Bootstrap 5
-- Backend: PHP and PDO, with a FlightPHP REST API planned
+- Backend: PHP with FlightPHP REST routes and PDO
 - Database: MySQL/MariaDB
 - Local development: XAMPP
 
-## Milestone 2
+## Local setup
 
-The database schema, sample data, and PHP data-access objects (DAOs) are in
-place. The frontend is navigable, but it is not yet connected to backend routes
-or services. Backend API integration and external exercise search are planned.
+1. Install XAMPP and Composer, then start Apache and MySQL.
+2. From the repository root, install the PHP dependencies:
 
-## Run locally
+   ```powershell
+   composer install
+   ```
 
-1. Start Apache and MySQL from the XAMPP Control Panel.
-2. Import [`backend/database/fitpulse.sql`](backend/database/fitpulse.sql)
-   through phpMyAdmin.
-3. Copy `backend/config/config.example.php` to
-   `backend/config/config.php` and enter your local database credentials.
-4. Open `http://localhost/nidaldozo/frontend/`.
+3. Import [`backend/database/fitpulse.sql`](backend/database/fitpulse.sql)
+   through phpMyAdmin. **The SQL dump drops and recreates the FitPulse tables**;
+   back up any data you want to keep before importing.
+4. Copy `backend/config/config.example.php` to
+   `backend/config/config.php`. The development defaults use database `fitpulse`,
+   host `localhost`, user `root`, and an empty password; adjust them in your
+   untracked `config.php` or set the corresponding environment variables.
+5. Open `http://localhost/nidaldozo/frontend/`.
 
-**Import warning:** The SQL dump drops and recreates the FitPulse tables before
-inserting sample records. Back up any data you want to keep before importing.
+The backend API is under `http://localhost/nidaldozo/backend/`. The frontend
+API base URL has one deployment setting in
+[`frontend/js/services/api.js`](frontend/js/services/api.js).
 
-## Database
+## Production environment
 
-The database contains users, workouts, exercises, workout logs, and goals.
-Goals may optionally be linked to an exercise. The schema and sample data are
-in [`backend/database/fitpulse.sql`](backend/database/fitpulse.sql); see the
-[ERD](docs/ERD.png) for the relationships.
+Set these variables in the hosting environment (the app does not load a `.env`
+file):
+
+| Variable | Purpose |
+| --- | --- |
+| `APP_ENV` | Set to `production` to require production configuration |
+| `DB_HOST` | MySQL hostname |
+| `DB_PORT` | MySQL port, usually `3306` |
+| `DB_NAME` | Database name |
+| `DB_USER` | Database user |
+| `DB_PASS` | Database password |
+| `JWT_SECRET` | At least 32 random bytes for signing; never use the development fallback |
+| `CORS_ORIGIN` | Exact frontend origin, such as `https://fitpulse.example.com` |
+| `JWT_ISSUER` | Optional JWT issuer; defaults to `fitpulse-api` |
+| `JWT_TTL` | Optional token lifetime in seconds; defaults to `3600` |
+
+`CORS_ORIGIN` may contain comma-separated exact origins when more than one
+frontend origin is needed. Do not include URL paths or a trailing slash. In
+production, missing required database, JWT, or CORS settings cause configuration
+to fail rather than silently using local defaults.
+
+The backend `.htaccess` sends non-file/non-directory API paths to FlightPHP's
+`index.php`; Apache must have `mod_rewrite` enabled and allow `.htaccess`
+overrides. CORS allows the configured origin, authorization/content headers,
+and the API's GET, POST, PUT, PATCH, DELETE, and OPTIONS methods.
+
+## Live demo
+
+**URL:** _To be added after deployment._
+
+## Test accounts
+
+The seed SQL provides these account emails and roles. It stores password hashes,
+not plaintext passwords; set or verify each password locally before using them.
+
+| Role | Seeded email | Password |
+| --- | --- | --- |
+| Regular user | `amar@fitpulse.com` | `Set/verify locally` |
+| Administrator | `admin@fitpulse.com` | `Set/verify locally` |
+
+## Milestone 5 architecture and validation
+
+The frontend follows MVC separation: views and UI handlers call resource
+services, and only the shared API client/service layer performs backend
+requests. Backend routes dispatch to services, and services validate input
+before DAO database access. Forms provide HTML and inline client-side
+validation; backend services enforce matching required fields, formats, length
+limits, numeric ranges, dates, and role values and return JSON errors for invalid
+requests.
+
+The schema and seed data are in
+[`backend/database/fitpulse.sql`](backend/database/fitpulse.sql); see the
+[ERD](docs/ERD.png) for entity relationships.

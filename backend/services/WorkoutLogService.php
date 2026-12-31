@@ -32,38 +32,53 @@ class WorkoutLogService extends BaseService
 
     protected function validate(array $data, bool $isUpdate): void
     {
-        if ($isUpdate) {
-            return;
+        $allowedFields = ['workout_id', 'exercise_id', 'sets', 'reps', 'weight'];
+        if ($isUpdate && array_intersect(array_keys($data), $allowedFields) === []) {
+            throw new Exception('At least one valid workout log field must be provided.', 400);
         }
 
-        $workoutId = $this->positiveInteger($data['workout_id'] ?? null);
-        if ($workoutId === null || $this->workoutDao->getById($workoutId) === null) {
-            throw new Exception('A valid existing workout_id is required.', 400);
+        if (!$isUpdate || array_key_exists('workout_id', $data)) {
+            $workoutId = $this->positiveInteger($data['workout_id'] ?? null);
+            if ($workoutId === null || $this->workoutDao->getById($workoutId) === null) {
+                throw new Exception('A valid existing workout_id is required.', 400);
+            }
         }
 
-        $exerciseId = $this->positiveInteger($data['exercise_id'] ?? null);
-        if ($exerciseId === null || $this->exerciseDao->getById($exerciseId) === null) {
-            throw new Exception('A valid existing exercise_id is required.', 400);
+        if (!$isUpdate || array_key_exists('exercise_id', $data)) {
+            $exerciseId = $this->positiveInteger($data['exercise_id'] ?? null);
+            if ($exerciseId === null || $this->exerciseDao->getById($exerciseId) === null) {
+                throw new Exception('A valid existing exercise_id is required.', 400);
+            }
         }
 
         foreach (['sets', 'reps'] as $field) {
-            if ($this->positiveInteger($data[$field] ?? null) === null) {
-                throw new Exception(ucfirst($field) . ' must be a whole number greater than 0.', 400);
+            if (!$isUpdate || array_key_exists($field, $data)) {
+                $value = $this->positiveInteger($data[$field] ?? null);
+                if ($value === null || $value > 65535) {
+                    throw new Exception(ucfirst($field) . ' must be a whole number between 1 and 65,535.', 400);
+                }
             }
         }
 
-        if (array_key_exists('weight', $data) && $data['weight'] !== null) {
-            if (!is_int($data['weight']) && !is_float($data['weight']) && !is_string($data['weight'])) {
-                throw new Exception('Weight must be a non-negative number.', 400);
-            }
-            if (
-                !is_numeric($data['weight'])
-                || !is_finite((float) $data['weight'])
-                || (float) $data['weight'] < 0
-            ) {
-                throw new Exception('Weight must be a non-negative number.', 400);
-            }
+        if (array_key_exists('weight', $data) && $data['weight'] !== null && !$this->isValidWeight($data['weight'])) {
+            throw new Exception('Weight must be between 0 and 99,999.99 with at most 2 decimal places.', 400);
         }
+    }
+
+    private function isValidWeight($value): bool
+    {
+        if (
+            (!is_int($value) && !is_float($value) && !is_string($value))
+            || !is_numeric($value)
+            || !is_finite((float) $value)
+        ) {
+            return false;
+        }
+
+        $number = (float) $value;
+        return $number >= 0
+            && $number <= 99999.99
+            && abs($number - round($number, 2)) < 0.00000001;
     }
 
     private function positiveInteger($value): ?int

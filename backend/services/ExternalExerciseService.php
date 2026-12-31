@@ -9,8 +9,18 @@ class ExternalExerciseService
         $this->config = $config;
     }
 
-    public function searchExercises(string $term): array
+    public function searchExercises($term): array
     {
+        if (!is_string($term)) {
+            throw new Exception('Search term must be between 2 and 100 characters.', 400);
+        }
+        $termLength = $this->stringLength($term);
+        $term = trim($term);
+        $trimmedLength = $this->stringLength($term);
+        if ($termLength === null || $termLength > 100 || $trimmedLength === null || $trimmedLength < 2) {
+            throw new Exception('Search term must be between 2 and 100 characters.', 400);
+        }
+
         $data = $this->requestExerciseData([
             'name__search' => $term,
             'language__code' => 'en',
@@ -117,5 +127,16 @@ class ExternalExerciseService
         }
 
         return $exercises;
+    }
+
+    private function stringLength(string $value): ?int
+    {
+        $length = preg_match_all('/./us', $value);
+        $surrogatePairs = preg_match_all('/[\x{10000}-\x{10FFFF}]/u', $value);
+        if ($length === false || $surrogatePairs === false) {
+            return null;
+        }
+
+        return $length + $surrogatePairs;
     }
 }

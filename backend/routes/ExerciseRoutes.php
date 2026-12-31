@@ -5,7 +5,8 @@ use OpenApi\Attributes as OA;
 Flight::route('GET /exercises', function (): void {
     $exerciseService = new ExerciseService();
     if (array_key_exists('muscle_group', $_GET)) {
-        Flight::json($exerciseService->getByMuscleGroup($_GET['muscle_group']), 200);
+        $muscleGroup = is_string($_GET['muscle_group']) ? $_GET['muscle_group'] : '';
+        Flight::json($exerciseService->getByMuscleGroup($muscleGroup), 200);
         return;
     }
 

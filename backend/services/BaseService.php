@@ -51,4 +51,15 @@ class BaseService
     protected function validate(array $data, bool $isUpdate): void
     {
     }
+
+    protected function stringLength(string $value): ?int
+    {
+        $length = preg_match_all('/./us', $value);
+        $surrogatePairs = preg_match_all('/[\x{10000}-\x{10FFFF}]/u', $value);
+        if ($length === false || $surrogatePairs === false) {
+            return null;
+        }
+
+        return $length + $surrogatePairs;
+    }
 }

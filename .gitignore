@@ -1,5 +1,8 @@
 # Secrets (database and API keys)
 backend/config/config.php
+.env
+.env.*
+!.env.example
 
 # Server logs (keep the folder, ignore its contents)
 backend/logs/*

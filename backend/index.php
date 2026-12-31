@@ -1,16 +1,27 @@
 <?php
 
-$allowedOrigins = [
-    'http://127.0.0.1:5500',
-    'http://localhost:5500',
-    'http://localhost',
-];
+$appEnvironment = strtolower((string) (getenv('APP_ENV') ?: 'development'));
+$configuredOrigins = getenv('CORS_ORIGIN');
+if ($configuredOrigins !== false && trim($configuredOrigins) !== '') {
+    $allowedOrigins = array_values(array_filter(
+        array_map('trim', explode(',', $configuredOrigins)),
+        static fn(string $origin): bool => $origin !== '' && $origin !== '*'
+    ));
+} elseif ($appEnvironment === 'production') {
+    $allowedOrigins = [];
+} else {
+    $allowedOrigins = [
+        'http://127.0.0.1:5500',
+        'http://localhost:5500',
+        'http://localhost',
+    ];
+}
 $requestOrigin = $_SERVER['HTTP_ORIGIN'] ?? '';
 if (in_array($requestOrigin, $allowedOrigins, true)) {
     header('Access-Control-Allow-Origin: ' . $requestOrigin);
-    header('Vary: Origin');
 }
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+header('Vary: Origin');
+header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
@@ -109,6 +120,7 @@ Flight::map('notFound', function (): void {
     Flight::json(['error' => 'Not found'], 404);
 });
 
-Flight::set('flight.base_url', '/nidaldozo/backend');
+$scriptDirectory = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
+Flight::set('flight.base_url', $scriptDirectory === '/' ? '' : rtrim($scriptDirectory, '/'));
 
 Flight::start();

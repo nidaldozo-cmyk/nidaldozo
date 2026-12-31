@@ -4,11 +4,11 @@
   <section class="card fitpulse-dashboard-panel mb-4">
     <div class="card-body">
       <h2 class="h4 mb-3" id="workout-form-title">Create workout</h2>
-      <form id="workout-form" class="row g-3 align-items-end">
+      <form id="workout-form" class="row g-3 align-items-end" novalidate>
         <input type="hidden" name="id">
-        <div class="col-12 col-md-4"><label class="form-label" for="workout-title">Title</label><input class="form-control" id="workout-title" name="title" maxlength="150" required></div>
+        <div class="col-12 col-md-4"><label class="form-label" for="workout-title">Title</label><input type="text" class="form-control" id="workout-title" name="title" maxlength="150" required></div>
         <div class="col-12 col-md-3"><label class="form-label" for="workout-date">Workout date</label><input type="date" class="form-control" id="workout-date" name="workout_date" required></div>
-        <div class="col-12 col-md-3"><label class="form-label" for="workout-notes">Notes</label><input class="form-control" id="workout-notes" name="notes"></div>
+        <div class="col-12 col-md-3"><label class="form-label" for="workout-notes">Notes</label><input type="text" class="form-control" id="workout-notes" name="notes" maxlength="65535"></div>
         <div class="col-12 col-md-2 d-flex gap-2"><button type="submit" class="btn btn-primary" id="workout-submit">Create</button><button type="button" class="btn btn-outline-secondary d-none" id="workout-cancel">Cancel</button></div>
       </form>
     </div>
@@ -21,13 +21,13 @@
   <section class="card fitpulse-dashboard-panel">
     <div class="card-body">
       <h2 class="h4 mb-3" id="log-form-title">Add workout log</h2>
-      <form id="log-form" class="row g-3 align-items-end mb-4">
+      <form id="log-form" class="row g-3 align-items-end mb-4" novalidate>
         <input type="hidden" name="id">
         <div class="col-12 col-md-3"><label for="log-workout" class="form-label">Workout</label><select class="form-select" id="log-workout" name="workout_id" required></select></div>
         <div class="col-12 col-md-3"><label for="log-exercise" class="form-label">Exercise</label><select class="form-select" id="log-exercise" name="exercise_id" required></select></div>
-        <div class="col-4 col-md-1"><label for="log-sets" class="form-label">Sets</label><input type="number" class="form-control" id="log-sets" name="sets" min="1" step="1" required></div>
-        <div class="col-4 col-md-1"><label for="log-reps" class="form-label">Reps</label><input type="number" class="form-control" id="log-reps" name="reps" min="1" step="1" required></div>
-        <div class="col-4 col-md-2"><label for="log-weight" class="form-label">Weight</label><input type="number" class="form-control" id="log-weight" name="weight" min="0" step="any"></div>
+        <div class="col-4 col-md-1"><label for="log-sets" class="form-label">Sets</label><input type="number" class="form-control" id="log-sets" name="sets" min="1" max="65535" step="1" required></div>
+        <div class="col-4 col-md-1"><label for="log-reps" class="form-label">Reps</label><input type="number" class="form-control" id="log-reps" name="reps" min="1" max="65535" step="1" required></div>
+        <div class="col-4 col-md-2"><label for="log-weight" class="form-label">Weight</label><input type="number" class="form-control" id="log-weight" name="weight" min="0" max="99999.99" step="0.01"></div>
         <div class="col-12 col-md-2 d-flex gap-2"><button type="submit" class="btn btn-primary" id="log-submit">Add log</button><button type="button" class="btn btn-outline-secondary d-none" id="log-cancel">Cancel</button></div>
       </form>
       <div class="table-responsive"><table class="table align-middle fitpulse-workout-table"><thead><tr><th>Workout</th><th>Exercise</th><th>Sets</th><th>Reps</th><th>Weight</th><th>Actions</th></tr></thead><tbody id="logs-table"></tbody></table></div>

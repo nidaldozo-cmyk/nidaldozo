@@ -18,25 +18,35 @@ class AuthService
 
     public function register(array $data): array
     {
-        $name = isset($data['name']) && is_string($data['name']) ? trim($data['name']) : '';
-        $email = isset($data['email']) && is_string($data['email']) ? trim($data['email']) : '';
+        $nameInput = isset($data['name']) && is_string($data['name']) ? $data['name'] : '';
+        $emailInput = isset($data['email']) && is_string($data['email']) ? $data['email'] : '';
+        $name = trim($nameInput);
+        $email = trim($emailInput);
         $password = $data['password'] ?? null;
 
         if ($name === '') {
             throw new Exception('Name is required.', 400);
         }
+        $nameLength = $this->stringLength($nameInput);
+        if ($nameLength === null || $nameLength > 100) {
+            throw new Exception('Name must be at most 100 characters.', 400);
+        }
 
+        $emailLength = $this->stringLength($emailInput);
+        if ($emailLength === null || $emailLength > 254) {
+            throw new Exception('Email must be at most 254 characters.', 400);
+        }
         if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw new Exception('A valid email address is required.', 400);
         }
 
-        if ($this->userDao->getByEmail($email) !== null) {
-            throw new Exception('Email already registered.', 409);
+        $passwordLength = is_string($password) ? $this->stringLength($password) : null;
+        if ($passwordLength === null || $passwordLength < 6) {
+            throw new Exception('Password must be at least 6 characters.', 400);
         }
 
-        $passwordLength = is_string($password) ? preg_match_all('/./us', $password) : false;
-        if ($passwordLength === false || $passwordLength < 6) {
-            throw new Exception('Password must be at least 6 characters.', 400);
+        if ($this->userDao->getByEmail($email) !== null) {
+            throw new Exception('Email already registered.', 409);
         }
 
         $id = $this->userDao->insert([
@@ -56,11 +66,19 @@ class AuthService
 
     public function login(array $data): array
     {
-        $email = isset($data['email']) && is_string($data['email']) ? trim($data['email']) : '';
+        $emailInput = isset($data['email']) && is_string($data['email']) ? $data['email'] : '';
+        $email = trim($emailInput);
         $password = $data['password'] ?? null;
 
-        if ($email === '' || !is_string($password)) {
-            throw new Exception('Invalid email or password.', 401);
+        $emailLength = $this->stringLength($emailInput);
+        if ($emailLength === null || $emailLength > 254) {
+            throw new Exception('Email must be at most 254 characters.', 400);
+        }
+        if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            throw new Exception('A valid email address is required.', 400);
+        }
+        if (!is_string($password) || $password === '') {
+            throw new Exception('Password is required.', 400);
         }
 
         $user = $this->userDao->getByEmail($email);
@@ -94,5 +112,16 @@ class AuthService
         unset($user['password_hash'], $user['password']);
 
         return $user;
+    }
+
+    private function stringLength(string $value): ?int
+    {
+        $length = preg_match_all('/./us', $value);
+        $surrogatePairs = preg_match_all('/[\x{10000}-\x{10FFFF}]/u', $value);
+        if ($length === false || $surrogatePairs === false) {
+            return null;
+        }
+
+        return $length + $surrogatePairs;
     }
 }

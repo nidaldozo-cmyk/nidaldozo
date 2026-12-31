@@ -1,6 +1,4 @@
 $(function () {
-  const isNonApachePort = window.location.port !== '' && window.location.port !== '80' && window.location.port !== '443';
-  const API_BASE_URL = isNonApachePort ? 'http://localhost/nidaldozo/backend' : '/nidaldozo/backend';
   const tokenStorageKey = "fitpulse.jwt";
   const userStorageKey = "fitpulse.user";
   const profileAvatarStorageKey = "fitpulse.profile.avatar";
@@ -72,77 +70,6 @@ $(function () {
     updateNavigation();
   }
 
-  function apiFetch(endpoint, options) {
-    const requestOptions = options || {};
-    const {
-      method = "GET",
-      headers: requestHeaders = {},
-      body: requestBody,
-      data,
-      ...fetchOptions
-    } = requestOptions;
-    const payload = requestBody === undefined ? data : requestBody;
-    const session = getSession();
-    const headers = new Headers(requestHeaders);
-    headers.set("Accept", "application/json");
-    headers.set("Content-Type", "application/json");
-    if (session) {
-      headers.set("Authorization", `Bearer ${session.token}`);
-    }
-
-    const controller = new AbortController();
-    const request = fetch(`${API_BASE_URL}${endpoint}`, {
-      ...fetchOptions,
-      method,
-      headers,
-      body: payload === undefined ? undefined : (typeof payload === "string" ? payload : JSON.stringify(payload)),
-      signal: controller.signal,
-      credentials: "same-origin",
-    }).then(async (response) => {
-      const responseText = await response.text();
-      let payload = null;
-
-      if (responseText) {
-        try {
-          payload = JSON.parse(responseText);
-        } catch (error) {
-          if (response.ok) {
-            throw Object.assign(new Error("The API returned an invalid JSON response."), {
-              status: response.status,
-            });
-          }
-        }
-      }
-
-      if (!response.ok) {
-        const error = Object.assign(
-          new Error(
-            payload && typeof payload.error === "string"
-              ? payload.error
-              : `Request failed (HTTP ${response.status}).`,
-          ),
-          { status: response.status, responseJSON: payload },
-        );
-
-        if (response.status === 401) {
-          clearSession();
-          if (currentRoute !== "login" && currentRoute !== "register") {
-            window.location.hash = "login";
-          }
-        } else if (response.status === 403) {
-          showGlobalAlert(getErrorMessage(error, "Forbidden: you do not have permission to perform this action."));
-        }
-
-        throw error;
-      }
-
-      return payload;
-    });
-
-    request.abort = () => controller.abort();
-    return request;
-  }
-
   function getErrorMessage(xhr, fallback) {
     const payload = xhr && xhr.responseJSON;
     if (payload && typeof payload.error === "string" && payload.error.trim()) {
@@ -159,7 +86,7 @@ $(function () {
       return true;
     }
 
-    const payload = await apiFetch("/auth/me");
+    const payload = await authService.current();
     if (!payload || String(payload.sub) !== String(session.user.id)) {
       clearSession();
       window.location.hash = "login";
@@ -181,10 +108,121 @@ $(function () {
     $(selector).addClass("d-none").text("");
   }
 
+  function getFieldLabel(form, field) {
+    const label = Array.from(form.querySelectorAll("label[for]"))
+      .find((item) => item.htmlFor === field.id);
+    return label ? label.textContent.trim() : field.name.replace(/_/g, " ");
+  }
+
+  function getFieldValidationMessage(form, field) {
+    if (!field.willValidate) return "";
+    const validity = field.validity;
+    const label = getFieldLabel(form, field);
+
+    if (validity.valueMissing) return `${label} is required.`;
+    if (validity.typeMismatch && field.type === "email") return "Enter a valid email address.";
+    if (validity.tooShort) return `Enter at least ${field.minLength} characters.`;
+    if (validity.tooLong) return `Use no more than ${field.maxLength} characters.`;
+    if (validity.rangeUnderflow) return `Enter a value of at least ${field.min}.`;
+    if (validity.rangeOverflow) return `Enter a value no greater than ${field.max}.`;
+    if (validity.stepMismatch) return "Enter a value using the allowed increment.";
+    if (validity.badInput) return `Enter a valid ${label.toLowerCase()}.`;
+    if (validity.patternMismatch) return `Enter a valid ${label.toLowerCase()}.`;
+    if (
+      field.required &&
+      ["text", "search"].includes(field.type) &&
+      field.value.trim() === ""
+    ) {
+      return `${label} is required.`;
+    }
+
+    return "";
+  }
+
+  function clearValidationFeedback(form) {
+    const $form = $(form);
+    $form.find(".invalid-feedback[data-validation-generated='true']").each(function () {
+      const feedbackId = this.id;
+      $form.find("[aria-describedby]").each(function () {
+        const descriptions = String($(this).attr("aria-describedby") || "")
+          .split(/\s+/)
+          .filter((description) => description !== feedbackId);
+        if (descriptions.length) {
+          $(this).attr("aria-describedby", descriptions.join(" "));
+        } else {
+          $(this).removeAttr("aria-describedby");
+        }
+      });
+    });
+    $form.find(".invalid-feedback[data-validation-generated='true']").remove();
+    $form.find(".is-invalid").removeClass("is-invalid").removeAttr("aria-invalid");
+  }
+
+  function markFieldInvalid(field, message) {
+    const feedbackId = `${field.id || field.name}-validation-feedback`;
+    const $field = $(field);
+    $field.siblings(`#${feedbackId}`).remove();
+    const $feedback = $("<div>", {
+      id: feedbackId,
+      class: "invalid-feedback d-block",
+      "data-validation-generated": "true",
+    }).text(message);
+    const descriptions = String($field.attr("aria-describedby") || "")
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!descriptions.includes(feedbackId)) descriptions.push(feedbackId);
+    $field
+      .addClass("is-invalid")
+      .attr("aria-invalid", "true")
+      .attr("aria-describedby", descriptions.join(" "));
+    $feedback.insertAfter($field);
+  }
+
+  function validateForm(form, alertSelector, additionalErrors) {
+    clearValidationFeedback(form);
+    hideAlert(alertSelector);
+    let isValid = true;
+    const fields = Array.from(form.querySelectorAll("input, select, textarea"));
+
+    fields.forEach((field) => {
+      const message = getFieldValidationMessage(form, field);
+      if (message) {
+        markFieldInvalid(field, message);
+        isValid = false;
+      }
+    });
+
+    (additionalErrors || []).forEach((error) => {
+      const field = form.querySelector(error.selector);
+      if (field) {
+        markFieldInvalid(field, error.message);
+        isValid = false;
+      }
+    });
+
+    if (!isValid) {
+      showAlert(alertSelector, "Please correct the highlighted fields before submitting.");
+    }
+    return isValid;
+  }
+
   function showGlobalAlert(message) {
     showAlert("#global-alert", message, "danger");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
+
+  window.FitPulseApi.setErrorHandlers({
+    getSession,
+    unauthorized() {
+      clearSession();
+      if (currentRoute !== "login" && currentRoute !== "register") {
+        window.location.hash = "login";
+      }
+    },
+    forbidden(error) {
+      showGlobalAlert(getErrorMessage(error, "Forbidden: you do not have permission to perform this action."));
+    },
+  });
 
   function updateNavigation() {
     const session = getSession();
@@ -277,6 +315,13 @@ $(function () {
     return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
   }
 
+  function getTodayDate() {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${now.getFullYear()}-${month}-${day}`;
+  }
+
   function numberValue(value) {
     const number = Number(value);
     return Number.isFinite(number) ? number : 0;
@@ -284,7 +329,7 @@ $(function () {
 
   async function getOwnedWorkouts() {
     const user = getSession().user;
-    const data = await apiFetch(`/users/${encodeURIComponent(user.id)}/workouts`);
+    const data = await workoutService.listForUser(user.id);
     if (!Array.isArray(data)) {
       throw new Error("The workout endpoint returned an invalid response.");
     }
@@ -293,7 +338,7 @@ $(function () {
 
   async function getOwnedGoals() {
     const user = getSession().user;
-    const data = await apiFetch(`/users/${encodeURIComponent(user.id)}/goals`);
+    const data = await goalService.listForUser(user.id);
     if (!Array.isArray(data)) {
       throw new Error("The goals endpoint returned an invalid response.");
     }
@@ -305,13 +350,13 @@ $(function () {
       return [];
     }
     const logGroups = await Promise.all(
-      workouts.map((workout) => apiFetch(`/workouts/${encodeURIComponent(workout.id)}/logs`)),
+      workouts.map((workout) => workoutLogService.listForWorkout(workout.id)),
     );
     return logGroups.flatMap((logs) => (Array.isArray(logs) ? logs : []));
   }
 
   async function getExercises() {
-    const data = await apiFetch("/exercises");
+    const data = await exerciseService.list();
     if (!Array.isArray(data)) {
       throw new Error("The exercises endpoint returned an invalid response.");
     }
@@ -463,6 +508,8 @@ $(function () {
     const form = $("#workout-form")[0];
     if (!form) return;
     form.reset();
+    clearValidationFeedback(form);
+    hideAlert("#workouts-alert");
     $(form).find("[name='id']").val("");
     $("#workout-form-title").text("Create workout");
     $("#workout-submit").text("Create");
@@ -473,6 +520,8 @@ $(function () {
     const form = $("#log-form")[0];
     if (!form) return;
     form.reset();
+    clearValidationFeedback(form);
+    hideAlert("#workouts-alert");
     $(form).find("[name='id']").val("");
     $("#log-form-title").text("Add workout log");
     $("#log-submit").text("Add log");
@@ -513,7 +562,7 @@ $(function () {
     $results.empty().attr("aria-busy", "true");
     $("<p>", { class: "col-12", role: "status" }).text("Loading random exercises...").appendTo($results);
 
-    const request = apiFetch("/external/exercises/random");
+    const request = externalExerciseService.random();
     externalExerciseSearchRequest = request;
     try {
       const exercises = await request;
@@ -544,6 +593,7 @@ $(function () {
     const [goals, exercises] = await Promise.all([getOwnedGoals(), getExercises()]);
     pageGoals = goals;
     pageExercises = exercises;
+    $("#goal-deadline").attr("min", getTodayDate());
     fillExerciseOptions($("#goal-exercise"), exercises, null, true);
     const exerciseNames = new Map(exercises.map((exercise) => [String(exercise.id), exercise.name]));
     const $tbody = $("#goals-table").empty();
@@ -567,7 +617,7 @@ $(function () {
   }
 
   async function renderUsers() {
-    pageUsers = await apiFetch("/users");
+    pageUsers = await userService.list();
     const $tbody = $("#users-table").empty();
     pageUsers.forEach((user) => {
       const $actions = $("<td>");
@@ -603,7 +653,7 @@ $(function () {
 
   async function loadProfile() {
     const session = getSession();
-    const user = await apiFetch(`/users/${encodeURIComponent(session.user.id)}`);
+    const user = await userService.get(session.user.id);
     $("#profile-title").text(user.name);
     $("#profile-role").text(user.role);
     $("#profile-name").val(user.name);
@@ -646,7 +696,7 @@ $(function () {
 
     const thisRequest = ++routeRequestId;
     const view = route === "home" ? "fitpulse" : route;
-    $.ajax({ url: `views/${view}.html?v=41`, dataType: "html" })
+    viewService.load(view)
       .done((response) => {
         if (thisRequest !== routeRequestId) return;
         const parsedView = new DOMParser().parseFromString(response, "text/html");
@@ -679,6 +729,8 @@ $(function () {
     const form = $(formSelector)[0];
     if (!form) return;
     form.reset();
+    clearValidationFeedback(form);
+    hideAlert(form.id === "goal-form" ? "#goals-alert" : "#users-alert");
     $(form).find("[name='id']").val("");
     $(titleSelector).text(title);
     $(submitSelector).text(buttonText);
@@ -687,10 +739,6 @@ $(function () {
 
   function findById(items, id) {
     return items.find((item) => String(item.id) === String(id));
-  }
-
-  function requestData(method, data) {
-    return { method, data };
   }
 
   $(document).on("click", "#logout-button", function () {
@@ -716,14 +764,14 @@ $(function () {
 
   $(document).on("submit", "#login-form", async function (event) {
     event.preventDefault();
-    hideAlert("#login-alert");
+    if (!validateForm(this, "#login-alert")) return;
     const form = this;
     const $button = $(form).find("[type='submit']").prop("disabled", true);
     try {
-      const result = await apiFetch("/auth/login", requestData("POST", {
+      const result = await authService.login({
         email: $("#login-email").val().trim(),
         password: $("#login-password").val(),
-      }));
+      });
       saveSession(result.token, result.user);
       window.location.hash = "dashboard";
     } catch (xhr) {
@@ -735,12 +783,11 @@ $(function () {
 
   $(document).on("submit", "#register-form", async function (event) {
     event.preventDefault();
-    hideAlert("#register-alert");
     const password = $("#register-password").val();
-    if (password !== $("#register-confirm-password").val()) {
-      showAlert("#register-alert", "The passwords do not match.", "danger");
-      return;
-    }
+    const additionalErrors = password !== $("#register-confirm-password").val()
+      ? [{ selector: "#register-confirm-password", message: "The passwords do not match." }]
+      : [];
+    if (!validateForm(this, "#register-alert", additionalErrors)) return;
     const $button = $(this).find("[type='submit']").prop("disabled", true);
     const email = $("#register-email").val().trim();
     const registrationData = {
@@ -749,7 +796,7 @@ $(function () {
       password,
     };
     try {
-      await apiFetch("/auth/register", requestData("POST", registrationData));
+      await authService.register(registrationData);
       window.location.hash = "login";
     } catch (xhr) {
       showAlert("#register-alert", getErrorMessage(xhr, "Unable to register."), "danger");
@@ -760,7 +807,11 @@ $(function () {
 
   $(document).on("submit", "#workout-form", async function (event) {
     event.preventDefault();
-    hideAlert("#workouts-alert");
+    const noteText = String($("#workout-notes").val() || "").trim();
+    const additionalErrors = new Blob([noteText]).size > 65535
+      ? [{ selector: "#workout-notes", message: "Notes must be no more than 65,535 UTF-8 bytes." }]
+      : [];
+    if (!validateForm(this, "#workouts-alert", additionalErrors)) return;
     const form = this;
     const id = $(form).find("[name='id']").val();
     const data = {
@@ -768,10 +819,9 @@ $(function () {
       workout_date: $("#workout-date").val(),
       notes: $("#workout-notes").val().trim(),
     };
-    const method = id ? "PUT" : "POST";
     if (!id) data.user_id = Number(getSession().user.id);
     try {
-      await apiFetch(id ? `/workouts/${encodeURIComponent(id)}` : "/workouts", requestData(method, data));
+      await workoutService.save(id, data);
       resetWorkoutForm();
       await loadWorkoutsPage();
     } catch (xhr) {
@@ -796,7 +846,7 @@ $(function () {
     const id = $(this).data("id");
     if (!window.confirm("Delete this workout and its associated logs?")) return;
     try {
-      await apiFetch(`/workouts/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await workoutService.remove(id);
       await loadWorkoutsPage();
     } catch (xhr) {
       showAlert("#workouts-alert", getErrorMessage(xhr, "Unable to delete the workout."));
@@ -805,14 +855,10 @@ $(function () {
 
   $(document).on("submit", "#log-form", async function (event) {
     event.preventDefault();
-    hideAlert("#workouts-alert");
+    if (!validateForm(this, "#workouts-alert")) return;
     const form = this;
     const id = $(form).find("[name='id']").val();
     const exerciseId = Number($("#log-exercise").val());
-    if (!Number.isInteger(exerciseId) || exerciseId < 1) {
-      showAlert("#workouts-alert", "Select a valid exercise.");
-      return;
-    }
     const data = {
       workout_id: Number($("#log-workout").val()),
       exercise_id: exerciseId,
@@ -821,7 +867,7 @@ $(function () {
       weight: $("#log-weight").val() === "" ? null : Number($("#log-weight").val()),
     };
     try {
-      await apiFetch(id ? `/workout-logs/${encodeURIComponent(id)}` : "/workout-logs", requestData(id ? "PUT" : "POST", data));
+      await workoutLogService.save(id, data);
       resetLogForm();
       await loadWorkoutsPage();
     } catch (xhr) {
@@ -845,7 +891,7 @@ $(function () {
   $(document).on("click", "[data-action='delete-log']", async function () {
     if (!window.confirm("Delete this workout log?")) return;
     try {
-      await apiFetch(`/workout-logs/${encodeURIComponent($(this).data("id"))}`, { method: "DELETE" });
+      await workoutLogService.remove($(this).data("id"));
       await loadWorkoutsPage();
     } catch (xhr) {
       showAlert("#workouts-alert", getErrorMessage(xhr, "Unable to delete the workout log."));
@@ -854,8 +900,12 @@ $(function () {
 
   $(document).on("submit", "#goal-form", async function (event) {
     event.preventDefault();
-    hideAlert("#goals-alert");
     const id = $("#goal-form [name='id']").val();
+    const deadline = $("#goal-deadline").val();
+    const additionalErrors = !id && deadline && deadline < getTodayDate()
+      ? [{ selector: "#goal-deadline", message: "Deadline cannot be in the past." }]
+      : [];
+    if (!validateForm(this, "#goals-alert", additionalErrors)) return;
     const data = {
       user_id: Number(getSession().user.id),
       goal_type: $("#goal-type").val().trim(),
@@ -865,7 +915,7 @@ $(function () {
       deadline: $("#goal-deadline").val() || null,
     };
     try {
-      await apiFetch(id ? `/goals/${encodeURIComponent(id)}` : "/goals", requestData(id ? "PUT" : "POST", data));
+      await goalService.save(id, data);
       resetEntityForm("#goal-form", "#goal-form-title", "#goal-submit", "#goal-cancel", "Create goal", "Save");
       await renderGoals();
     } catch (xhr) {
@@ -874,6 +924,7 @@ $(function () {
   });
   $(document).on("click", "#goal-cancel", function () {
     resetEntityForm("#goal-form", "#goal-form-title", "#goal-submit", "#goal-cancel", "Create goal", "Save");
+    $("#goal-deadline").attr("min", getTodayDate());
   });
   $(document).on("click", "[data-action='edit-goal']", function () {
     const goal = findById(pageGoals, $(this).data("id"));
@@ -884,6 +935,7 @@ $(function () {
     $("#goal-current").val(goal.current_value);
     fillExerciseOptions($("#goal-exercise"), pageExercises, goal.exercise_id || "", true);
     $("#goal-deadline").val(goal.deadline ? String(goal.deadline).slice(0, 10) : "");
+    $("#goal-deadline").removeAttr("min");
     $("#goal-form-title").text("Edit goal");
     $("#goal-submit").text("Save");
     $("#goal-cancel").removeClass("d-none");
@@ -891,7 +943,7 @@ $(function () {
   $(document).on("click", "[data-action='delete-goal']", async function () {
     if (!window.confirm("Delete this goal?")) return;
     try {
-      await apiFetch(`/goals/${encodeURIComponent($(this).data("id"))}`, { method: "DELETE" });
+      await goalService.remove($(this).data("id"));
       await renderGoals();
     } catch (xhr) {
       showAlert("#goals-alert", getErrorMessage(xhr, "Unable to delete the goal."));
@@ -900,7 +952,7 @@ $(function () {
 
   $(document).on("submit", "#profile-form", async function (event) {
     event.preventDefault();
-    hideAlert("#profile-alert");
+    if (!validateForm(this, "#profile-alert")) return;
     const user = getSession().user;
     const data = {
       name: $("#profile-name").val().trim(),
@@ -909,7 +961,7 @@ $(function () {
     const password = $("#profile-password").val();
     if (password) data.password = password;
     try {
-      const updatedUser = await apiFetch(`/users/${encodeURIComponent(user.id)}`, requestData("PUT", data));
+      const updatedUser = await userService.update(user.id, data);
       const session = getSession();
       saveSession(session.token, updatedUser);
       await loadProfile();
@@ -921,17 +973,20 @@ $(function () {
 
   $(document).on("submit", "#user-form", async function (event) {
     event.preventDefault();
-    hideAlert("#users-alert");
     const id = $("#user-form [name='id']").val();
+    const password = $("#user-password").val().trim();
+    const additionalErrors = (!id || password !== "") && password.length < 6
+      ? [{ selector: "#user-password", message: "Password must be at least 6 characters." }]
+      : [];
+    if (!validateForm(this, "#users-alert", additionalErrors)) return;
     const data = {
       name: $("#user-name").val().trim(),
       email: $("#user-email").val().trim(),
       role: $("#user-role").val(),
     };
-    const password = $("#user-password").val().trim();
     if (!id || password !== "") data.password = password;
     try {
-      await apiFetch(id ? `/users/${encodeURIComponent(id)}` : "/users", requestData(id ? "PUT" : "POST", data));
+      await userService.save(id, data);
       resetEntityForm("#user-form", "#user-form-title", "#user-submit", "#user-cancel", "Create user", "Create");
       $("#user-password").prop("required", true);
       await renderUsers();
@@ -958,7 +1013,7 @@ $(function () {
   $(document).on("click", "[data-action='delete-user']", async function () {
     if (!window.confirm("Delete this user?")) return;
     try {
-      await apiFetch(`/users/${encodeURIComponent($(this).data("id"))}`, { method: "DELETE" });
+      await userService.remove($(this).data("id"));
       await renderUsers();
     } catch (xhr) {
       showAlert("#users-alert", getErrorMessage(xhr, "Unable to delete the user."));
@@ -967,19 +1022,15 @@ $(function () {
 
   $(document).on("submit", "#external-exercise-search-form", function (event) {
     event.preventDefault();
+    if (!validateForm(this, "#exercises-alert")) return;
     const search = String($("#exercise-search").val() || "").trim();
     const $results = $("#external-exercise-results");
     const $button = $(this).find("[type='submit']");
-    if (Array.from(search).length < 2) {
-      showAlert("#exercises-alert", "Enter at least 2 characters to search.");
-      return;
-    }
-    hideAlert("#exercises-alert");
     if (externalExerciseSearchRequest) externalExerciseSearchRequest.abort();
     $results.empty().attr("aria-busy", "true");
     $("<p>", { class: "col-12", role: "status" }).text("Searching...").appendTo($results);
     $button.prop("disabled", true);
-    const request = apiFetch(`/external/exercises?search=${encodeURIComponent(search)}`);
+    const request = externalExerciseService.search(search);
     externalExerciseSearchRequest = request;
     request
       .then((data) => {

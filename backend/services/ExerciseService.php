@@ -59,8 +59,12 @@ class ExerciseService extends BaseService
 
     public function getByMuscleGroup(string $muscleGroup): array
     {
+        $muscleGroupLength = $this->stringLength($muscleGroup);
         if (trim($muscleGroup) === '') {
             throw new Exception('Muscle group is required.', 400);
+        }
+        if ($muscleGroupLength === null || $muscleGroupLength > 100) {
+            throw new Exception('Muscle group must be at most 100 characters.', 400);
         }
 
         return $this->exerciseDao->getByMuscleGroup($muscleGroup);
@@ -68,11 +72,16 @@ class ExerciseService extends BaseService
 
     protected function validate(array $data, bool $isUpdate): void
     {
+        $allowedFields = ['name', 'muscle_group', 'equipment', 'external_api_id'];
+        if ($isUpdate && array_intersect(array_keys($data), $allowedFields) === []) {
+            throw new Exception('At least one valid exercise field must be provided.', 400);
+        }
+
         foreach (['name' => 150, 'muscle_group' => 100] as $field => $maxLength) {
             if (!$isUpdate || array_key_exists($field, $data)) {
                 $value = $data[$field] ?? null;
-                $length = is_string($value) ? preg_match_all('/./us', $value) : false;
-                if ($length === false || trim($value) === '') {
+                $length = is_string($value) ? $this->stringLength($value) : null;
+                if ($length === null || trim($value) === '') {
                     throw new Exception(ucfirst(str_replace('_', ' ', $field)) . ' is required.', 400);
                 }
                 if ($length > $maxLength) {
@@ -91,6 +100,12 @@ class ExerciseService extends BaseService
                 && !is_string($data[$field])
             ) {
                 throw new Exception(ucfirst(str_replace('_', ' ', $field)) . ' must be a string or null.', 400);
+            }
+            if (array_key_exists($field, $data) && is_string($data[$field])) {
+                $length = $this->stringLength($data[$field]);
+                if ($length === null || $length > 100) {
+                    throw new Exception(ucfirst(str_replace('_', ' ', $field)) . ' must be at most 100 characters.', 400);
+                }
             }
         }
 
