@@ -1,8 +1,8 @@
 (function (window) {
-  const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-  const API_BASE_URL = isLocal
-    ? "http://localhost/nidaldozo/backend"
-    : "https://nidaldozo-production.up.railway.app/backend";
+const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+const API_BASE_URL = isLocal
+  ? "http://localhost/nidaldozo/backend"
+  : "https://nidaldozo-production.up.railway.app/backend/index.php";
 
   let errorHandlers = {};
   function apiFetch(endpoint, options) {
