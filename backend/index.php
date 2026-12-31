@@ -105,7 +105,7 @@ Flight::map('error', function (Throwable $exception): void {
     ]);
 
     if ($status === 500 || ($status >= 500 && !in_array($status, [502, 504], true))) {
-        $message = 'Internal server error';
+        $message = $exception->getMessage();
     } elseif (in_array($status, [502, 504], true)) {
         $message = $exception->getMessage();
     } else {
