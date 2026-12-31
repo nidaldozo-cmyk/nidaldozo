@@ -121,6 +121,14 @@ Flight::map('notFound', function (): void {
 });
 
 $scriptDirectory = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
-Flight::set('flight.base_url', $scriptDirectory === '/' ? '' : rtrim($scriptDirectory, '/'));
+$baseUrl = $scriptDirectory === '/' ? '' : rtrim($scriptDirectory, '/');
+Flight::set('flight.base_url', $baseUrl);
+
+$requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+$indexPrefix = $baseUrl . '/index.php';
+if (strpos($requestUri, $indexPrefix) === 0) {
+    $after = substr($requestUri, strlen($indexPrefix));
+    $_SERVER['REQUEST_URI'] = $baseUrl . ($after === '' ? '/' : $after);
+}
 
 Flight::start();
