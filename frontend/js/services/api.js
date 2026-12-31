@@ -1,9 +1,10 @@
 (function (window) {
-  const isNonApachePort = window.location.port !== "" && window.location.port !== "80" && window.location.port !== "443";
-  // Deployment setting: replace this local fallback with the public backend URL when hosts differ.
-  const API_BASE_URL = isNonApachePort ? "http://localhost/nidaldozo/backend" : "/nidaldozo/backend";
-  let errorHandlers = {};
+  const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+  const API_BASE_URL = isLocal
+    ? "http://localhost/nidaldozo/backend"
+    : "https://nidaldozo-production.up.railway.app/backend";
 
+  let errorHandlers = {};
   function apiFetch(endpoint, options) {
     const requestOptions = options || {};
     const {
