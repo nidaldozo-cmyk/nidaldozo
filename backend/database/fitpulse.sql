@@ -22,8 +22,7 @@ SET time_zone = "+00:00";
 --
 -- WARNING: This dump drops and recreates the tables below, replacing their
 -- existing data with the sample records in this file. Back up data first.
-CREATE DATABASE IF NOT EXISTS `fitpulse` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `fitpulse`;
+
 
 -- Drop dependent tables before the tables they reference.
 DROP TABLE IF EXISTS `workout_logs`;
